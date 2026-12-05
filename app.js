@@ -305,7 +305,7 @@
 
   function renderTabs() {
     var tabs = [['heute', 'Heute', 'sun'], ['monat', 'Monat', 'cal'], ['bibliothek', 'Bibliothek', 'lib'], ['profil', 'Profil', 'user']];
-    var main = { heute: 'heute', monat: 'monat', bibliothek: 'bibliothek', profil: 'profil', einstellungen: 'profil', jahr: 'monat', setup: 'bibliothek', detail: ui.back === 'monat' ? 'monat' : 'heute', rueckblick: ui.rvBack === 'tagebuch' ? 'profil' : 'heute', teilen: 'heute', tagebuch: 'profil', bucket: 'monat', bnew: 'monat', bitem: 'monat', js: 'heute', brief: 'heute', rauh: 'heute', rnacht: 'heute', rwunsch: 'heute', artikel: ui.artBack === 'heute' ? 'heute' : ui.artBack === 'detail' ? 'heute' : 'bibliothek' }[ui.view];
+    var main = { heute: 'heute', monat: 'monat', bibliothek: 'bibliothek', profil: 'profil', einstellungen: 'profil', jahr: 'monat', setup: 'bibliothek', detail: ui.back === 'monat' ? 'monat' : 'heute', rueckblick: ui.rvBack === 'tagebuch' ? 'profil' : 'heute', teilen: 'heute', tagebuch: 'profil', bucket: 'monat', bnew: 'monat', bitem: 'monat', js: 'heute', brief: 'heute', rauh: 'monat', rnacht: 'monat', rwunsch: 'monat', artikel: ui.artBack === 'heute' ? 'heute' : ui.artBack === 'detail' ? 'heute' : 'bibliothek' }[ui.view];
     document.getElementById('tabs').innerHTML = tabs.map(function (t) {
       return '<button class="tab" data-a="go" data-v="' + t[0] + '"' + (main === t[0] ? ' aria-current="page"' : '') + '><span class="pill">' + ICON[main === t[0] ? t[2] + 'Fill' : t[2]] + '</span>' + t[1] + '</button>';
     }).join('');
@@ -396,7 +396,7 @@
     var h = topbar(brand(), '<button class="icon-btn" data-a="go" data-v="teilen" aria-label="Tag teilen">' + ICON.share + '</button>');
     var yw = (state.years || {})[d.getFullYear()];
     h += '<header class="stack" style="gap:2px">' + eyebrow(WD_LONG[d.getDay()] + ', ' + d.getDate() + '. ' + MONTHS[d.getMonth()] + (yw && yw.done && yw.word ? ' · <span style="color:var(--rt)">' + esc(yw.word) + '</span>' : '')) + '<h1>' + (all ? 'Gut gemacht.' : 'Heute') + '</h1></header>';
-    h += letterCard(t) + rnCard(t) + jsCard(t);
+    h += letterCard(t) + rnCard(t) + rnMonthCard(t) + jsCard(t);
     if (showInstall() && !(state.settings.installHideUntil && state.settings.installHideUntil > Date.now())) h += installCard(true);
     if (state.sample) h += '<p class="xs" style="color:var(--rt);font-weight:700">Beispieldaten geladen. Abhaken, ändern und löschen funktioniert echt.</p>';
 
@@ -877,7 +877,7 @@
 
   // ---------- Planen: Umschalter Monat | Jahr | Bucketlist ----------
   function planSeg(cur) {
-    return '<div class="seg three" role="tablist" aria-label="Ansicht">' + [['monat', 'Monat'], ['jahr', 'Jahr'], ['bucket', 'Bucketlist']].map(function (x) {
+    return '<div class="seg four" role="tablist" aria-label="Ansicht">' + [['monat', 'Monat'], ['jahr', 'Jahr'], ['bucket', 'Bucketlist'], ['rauh', 'Rauhnächte']].map(function (x) {
       return '<button role="tab" aria-selected="' + (cur === x[0]) + '" data-a="go" data-v="' + x[0] + '">' + x[1] + '</button>';
     }).join('') + '</div>';
   }
@@ -1064,6 +1064,7 @@
   function rnFilled(N) { return !!(N && ((N.tag || '').trim() || (N.traum || '').trim())); }
   function rnReveal(Y) { var R = rauhY(Y); return R.locked && R.order.length === 13 ? String(R.wishes[R.order[12]] || '').trim() : ''; }
   function fokusCount(Y) { var n = 0; for (var m = 1; m <= 12; m++) if (String((state.months[Y + '-' + pad(m)] || {}).focus || '').trim()) n++; return n; }
+  function rnInfo(n) { return 'Steht für ' + MONTHS[n - 1] + '. Nach dem Brauch zeigt sich der Monat in Traum und Wetter dieser Nacht.'; }
   function rnCard(t) {
     var Y = jsYear(t), r = rnRange(Y);
     if (t >= r.from && t <= r.to) {
@@ -1074,34 +1075,47 @@
     if (w && t >= Y + '-01-06') return '<button class="card warm js-card" data-a="rauh-open" style="text-align:left;cursor:pointer;color:inherit"><span class="eyebrow" style="color:var(--rt)">Dein 13. Wunsch</span><span class="js-title">' + esc(w) + '</span><span class="small" style="color:var(--ink2)">Er ist offen. Mach ihn zum Ziel oder zur Bucketlist.</span></button>';
     return '';
   }
+  function rnMonthCard(t) {
+    if (t.slice(8, 10) !== '01') return '';
+    var Y = +t.slice(0, 4), mo = +t.slice(5, 7), N = rauhY(Y).nights[mo];
+    if (!rnFilled(N)) return '';
+    return '<section class="card" style="gap:6px"><span class="eyebrow">Deine Notiz aus der Rauhnacht</span><strong>' + MONTHS[mo - 1] + '</strong><span class="pl-q">„' + esc((N.tag || '').trim() || (N.traum || '').trim()) + '“</span></section>';
+  }
   function vRauh() {
     var t = today(), Y = rnYear(), R = rauhY(Y), r = rnRange(Y), rv = rnReveal(Y), h = '';
     var nowN = t >= r.from && t <= r.to ? rnNight(t, Y) : 0;
     var notiert = Object.keys(R.nights).filter(function (k) { return rnFilled(R.nights[k]); }).length;
-    h += topbar(backBtn('Heute', 'heute'));
-    h += '<header class="stack" style="gap:6px">' + eyebrow('Zwischen den Jahren · ' + (Y - 1) + ' auf ' + Y) + '<h1 style="font-size:40px">Rauhnächte</h1><p class="small muted">Zwölf Nächte vom 24. Dezember bis zum 4. Januar. Jede Nacht gehört einem Monat des neuen Jahres. Schreib auf, wie der Tag war, und stell dem Monat eine Frage. Die Notiz landet später im Jahresplaner bei genau diesem Monat.</p></header>';
+    h += planSeg('rauh');
+    h += '<header class="stack" style="gap:6px">' + eyebrow('24. Dezember bis 6. Januar') + '<h1 style="font-size:40px">Rauhnächte</h1><p class="small muted">Ein alter Brauch: Die zwölf Nächte zwischen Weihnachten und Dreikönig gelten als Zeit zwischen den Jahren. Jede Nacht steht für einen Monat des neuen Jahres.</p></header>';
     if (rv) h += '<section class="card warm" style="gap:10px"><span class="eyebrow" style="color:var(--rt)">Dein 13. Wunsch</span><span class="pl-q" style="font-size:24px;color:var(--ink)">' + esc(rv) + '</span>' + (R.moved ? '<span class="small" style="color:var(--ink2)">Er steht auf deiner Bucketlist.</span>' : '<div class="grid-foot"><button class="btn" data-a="rn-ch">Als Challenge</button><button class="btn primary" data-a="rn-bl">Auf die Bucketlist</button></div>') + '</section>';
+    h += '<section class="card" style="gap:8px"><strong>Hinweise</strong>' + [
+      'Die Rauhnächte sind ein Brauch, kein Orakel. Nimm mit, was dir guttut, und lass den Rest weg.',
+      'Vor der ersten Nacht schreibst du 13 Wünsche auf und verschließt sie.',
+      'Jede Nacht beantwortest du eine Frage zum Monat, etwa zwei Minuten. Dazu kurz: Wie war der Tag, was hast du geträumt oder gedacht?',
+      'Jede Nacht gibst du einen Wunsch ungelesen ab. Den letzten erfüllst du dir selbst.',
+      'Deine Notiz erscheint am 1. des Monats auf Heute und im Jahresplaner.'
+    ].map(function (x) { return '<p class="small" style="color:var(--ink2);line-height:1.5;margin:0">' + esc(x) + '</p>'; }).join('') + '</section>';
+    h += '<section class="card" style="gap:8px"><div class="between"><strong>13 Wünsche</strong><span class="xs muted">' + (R.locked ? 'verschlossen' : 'noch offen') + '</span></div><p class="small muted">Schreib sie vor dem 24. Dezember auf. Danach verschließt du sie, und die Reihenfolge wird gemischt.</p><button class="btn' + (R.locked ? '' : ' primary') + '" style="align-self:flex-start" data-a="rw-open">' + (R.locked ? 'Ansehen' : 'Wünsche schreiben') + '</button></section>';
     var strip = '', rows = '';
     for (var n = 1; n <= 12; n++) {
-      var filled = rnFilled(R.nights[n]);
+      var filled = rnFilled(R.nights[n]), st = R.released[n] ? 'abgegeben' : (filled ? 'notiert' : 'offen');
       strip += '<button class="' + (filled ? 'done ' : '') + (n === nowN ? 'now' : '') + '" data-a="rn-open" data-v="' + n + '" aria-label="Nacht ' + n + ', ' + MONTHS[n - 1] + '">' + MONTHS[n - 1].charAt(0) + '</button>';
-      rows += '<button class="rn-row" data-a="rn-open" data-v="' + n + '"><span class="rn-pill">Nacht ' + n + '</span><span style="flex:1;min-width:0"><strong>' + MONTHS[n - 1] + '</strong><span class="xs muted" style="display:block">' + rnDate(Y, n) + '</span></span><span class="xs muted">' + (filled ? 'Notiert' : 'offen') + (R.released[n] ? ' · losgelassen' : '') + '</span></button>';
+      rows += '<button class="rn-row" data-a="rn-open" data-v="' + n + '"><span class="rn-pill">Nacht ' + n + '</span><span style="flex:1;min-width:0"><strong>' + MONTHS[n - 1] + '</strong><span class="xs muted" style="display:block">' + rnDate(Y, n) + '</span><span class="xs muted" style="display:block;line-height:1.4">' + esc(rnInfo(n)) + '</span></span><span class="xs muted">' + st + '</span></button>';
     }
     h += '<section class="card" style="gap:12px"><div class="between"><strong>Die zwölf Nächte</strong><span class="xs muted">' + notiert + ' von 12 notiert</span></div><div class="rn-strip">' + strip + '</div>' + rows + '</section>';
-    h += '<section class="card" style="gap:8px"><strong>13 Wünsche</strong><p class="small muted">Schreib sie vor dem 24. Dezember auf und verschließ sie. Jede Nacht lässt du einen los. Der dreizehnte bleibt übrig und öffnet sich am 6. Januar.</p>' + (R.locked ? '<span class="xs muted">Verschlossen · öffnet sich am 6. Januar</span><button class="btn" style="align-self:flex-start" data-a="rw-open">Ansehen</button>' : '<button class="btn primary" style="align-self:flex-start" data-a="rw-open">Wünsche schreiben</button>') + '</section>';
     return h;
   }
   function vRnacht() {
     var Y = rnYear(), n = ui.rnN || 1, R = rauhY(Y), N = R.nights[n] || { tag: '', traum: '' };
     var h = topbar(backBtn('Rauhnächte', 'rauh'));
-    h += '<header class="stack" style="gap:6px">' + eyebrow('Nacht ' + n + ' von 12 · ' + rnDate(Y, n)) + '<h1 style="font-size:40px">' + MONTHS[n - 1] + '</h1></header>';
+    h += '<header class="stack" style="gap:6px">' + eyebrow('Nacht ' + n + ' von 12 · ' + rnDate(Y, n)) + '<h1 style="font-size:40px">' + MONTHS[n - 1] + '</h1><p class="small muted">' + esc(rnInfo(n)) + '</p></header>';
     h += '<section class="card warm"><span class="pl-q" style="font-size:22px;color:var(--ink)">' + esc(rnImpulse(n)) + '</span><span class="small" style="color:var(--ink2)">Die Frage hilft beim Schreiben. Du musst nicht antworten.</span></section>';
     h += '<section class="card" style="gap:16px"><label class="field">Wie war dein Tag?<textarea data-in="rn" data-k="tag" rows="4" placeholder="Ein Satz reicht.">' + esc(N.tag || '') + '</textarea></label><label class="field" style="padding-top:14px;border-top:1px solid var(--line)">Ein Traum oder Gedanke <span class="xs muted">optional</span><textarea data-in="rn" data-k="traum" rows="3">' + esc(N.traum || '') + '</textarea></label></section>';
     if (R.locked && R.order.length === 13) {
-      var w = String(R.wishes[R.order[n - 1]] || '').trim(), rel = !!R.released[n];
-      h += '<section class="card" style="flex-direction:row;align-items:center;gap:14px"><span class="stack" style="gap:2px;flex:1;min-width:0"><span class="eyebrow">Wunsch ' + n + '</span><span style="font-family:var(--f-display);font-size:20px;line-height:1.3">' + esc(w || '…') + '</span></span><button class="btn sm' + (rel ? ' primary' : '') + '" aria-pressed="' + rel + '" data-a="rn-release" data-v="' + n + '">' + (rel ? 'Losgelassen' : 'Loslassen') + '</button></section>';
+      var rel = !!R.released[n], abg = Object.keys(R.released).filter(function (k) { return R.released[k]; }).length, left = 13 - abg;
+      h += '<section class="card" style="gap:10px"><span class="eyebrow">Dein Wunsch</span><span class="pl-q" style="color:var(--ink2)">' + (rel ? 'Ungelesen abgegeben.' : 'Ungelesen. Danach bleiben ' + (left - 1) + ' verschlossen.') + '</span><button class="btn sm' + (rel ? '' : ' primary') + '" style="align-self:flex-start" aria-pressed="' + rel + '" data-a="rn-release" data-v="' + n + '">' + (rel ? 'Zurücknehmen' : 'Ungelesen abgeben') + '</button></section>';
     } else {
-      h += '<section class="card"><span class="small muted">Schreib zuerst deine 13 Wünsche auf und verschließ sie. Dann lässt du in jeder Nacht einen los.</span><button class="btn sm" style="align-self:flex-start" data-a="rw-open">Wünsche schreiben</button></section>';
+      h += '<section class="card"><span class="small muted">Schreib zuerst deine 13 Wünsche auf und verschließ sie. Dann gibst du in jeder Nacht einen ungelesen ab.</span><button class="btn sm" style="align-self:flex-start" data-a="rw-open">Wünsche schreiben</button></section>';
     }
     return h;
   }
@@ -1119,16 +1133,19 @@
     var Y = rnYear(), R = rauhY(Y), h = '<div class="stack" style="gap:8px"><h2 style="padding-top:6px">Jahresplaner ' + Y + '</h2><p class="xs muted">Jeder Monat mit seiner Rauhnacht-Notiz. Fokus trägst du direkt auf der Karte ein.</p><div class="pl-grid">';
     for (var mo = 1; mo <= 12; mo++) {
       var k = Y + '-' + pad(mo), ms = k + '-01', me = k + '-' + pad(monthLen(k)), foc = String((state.months[k] || {}).focus || ''), nt = String((R.nights[mo] || {}).tag || '').trim();
-      var chips = state.challenges.filter(function (c) { return c.start <= me && chEnd(c) >= ms && c.status !== 'stopped'; }).map(function (c) { return '<span class="ychip plan">' + esc(c.name) + '</span>'; }).join('') + state.bucket.filter(function (b) { return b.month === k; }).map(function (b) { return '<span class="ychip bl">' + esc(b.title) + '</span>'; }).join('');
+      var mine = state.challenges.filter(function (c) { return c.start <= me && chEnd(c) >= ms && c.status !== 'stopped'; });
+      var chips = mine.map(function (c) { return '<span class="ychip plan">' + esc(c.name) + '</span>'; }).join('') + state.bucket.filter(function (b) { return b.month === k; }).map(function (b) { return '<span class="ychip bl">' + esc(b.title) + '</span>'; }).join('');
+      var sug = TEMPLATES.filter(function (tp) { var st0 = startIn(tp, Y); return st0 && st0.slice(0, 7) === k && !mine.some(function (c) { return c.name === tp.name; }); }).slice(0, 2);
+      chips += sug.map(function (tp) { return '<button class="ychip sug" data-a="tpl-at" data-v="' + tp.id + '|' + startIn(tp, Y) + '">+ ' + esc(tp.name) + '</button>'; }).join('');
       h += '<div class="card pl-card"><div class="between" style="width:100%"><button class="pl-m-btn" data-a="b-month-go" data-v="' + k + '">' + MONTHS[mo - 1] + '</button><span class="rn-pill">Nacht ' + mo + '</span></div>' + (nt ? '<span class="pl-q">„' + esc(nt) + '“</span>' : '<span class="pl-q" style="color:var(--ink3)">' + esc(rnImpulse(mo)) + '</span>') + '<label class="field">Fokus<input type="text" data-in="fk" data-k="' + k + '" value="' + esc(foc) + '" placeholder="Ein Wort oder Satz" autocomplete="off"></label>' + (chips ? '<span class="ychips">' + chips + '</span>' : '') + '</div>';
     }
     h += '</div>';
     var open = state.bucket.filter(function (b) { return b.status !== 'erlebt'; });
     h += '<h2 style="padding-top:10px">Bucketlist ' + Y + '</h2>';
     if (!open.length) return h + '<section class="card"><p class="small muted">Deine Bucketlist ist noch leer.</p><button class="btn sm" style="align-self:flex-start" data-a="b-new">' + ICON.plus + 'Eintrag anlegen</button></section></div>';
-    var opts = [''].concat(Array.apply(null, Array(12)).map(function (_, i) { return Y + '-' + pad(i + 1); }));
+    var opts = Array.apply(null, Array(12)).map(function (_, i) { return Y + '-' + pad(i + 1); });
     h += '<section class="card" style="padding:4px 16px;gap:0">' + open.map(function (b) {
-      var o = '<option value="">Kein Monat</option>' + opts.slice(1).map(function (m) { return '<option value="' + m + '"' + (b.month === m ? ' selected' : '') + '>' + MONTHS[+m.slice(5) - 1] + '</option>'; }).join('');
+      var o = '<option value="">Kein Monat</option>' + opts.map(function (m) { return '<option value="' + m + '"' + (b.month === m ? ' selected' : '') + '>' + MONTHS[+m.slice(5) - 1] + '</option>'; }).join('');
       if (b.month && b.month.slice(0, 4) !== String(Y)) o += '<option value="' + b.month + '" selected>' + MONTHS[+b.month.slice(5) - 1] + ' ' + b.month.slice(0, 4) + '</option>';
       return '<div class="list-item"><span style="flex:1;min-width:0">' + esc(b.title) + '</span><select class="bm-sel" data-in="bm" data-k="' + b.id + '" aria-label="Monat für ' + esc(b.title) + '">' + o + '</select></div>';
     }).join('') + '</section>';
