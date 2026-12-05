@@ -557,7 +557,7 @@
       (dismissible ? '<button class="btn ghost sm" style="color:var(--ink3);margin-right:-8px" aria-label="Vorschlag ausblenden" data-a="hint-hide" data-v="' + x.tp.id + '-' + x.start.slice(0, 4) + '">' + ICON.x + '</button>' : '') + '</div>';
   }
   function vJahr() {
-    var t = today(), start = monthKey(t), rows = '';
+    var t = today(), start = rnYear() + '-01', rows = '';
     var per = state.periods;
     for (var i = 0; i < 12; i++) {
       var k = monthShift(start, i), ms = k + '-01', me = k + '-' + pad(monthLen(k)), mo = +k.slice(5);
@@ -575,15 +575,15 @@
         [100, 365, 500, 1000].forEach(function (n) { var d = addDays(p.start, n - 1); if (d.slice(0, 7) === k && d >= t && d <= p.end) marks.push(['mile', fmt(d) + ' · ' + esc(p.name) + ' Tag ' + n]); });
         if (p.end.slice(0, 7) === k && p.end >= t) marks.push(['mile', fmt(p.end) + ' · ' + esc(p.name) + ' endet']);
       });
-      rows += '<div class="yrow"><div class="ymonth' + (i === 0 ? ' now' : '') + '"><span>' + MONTHS[mo - 1].slice(0, 3) + '</span><small class="num">' + k.slice(0, 4) + '</small></div><div class="stack" style="gap:8px;flex:1;min-width:0"><div class="ychips">' + chips + '</div>' +
+      rows += '<div class="yrow"><div class="ymonth' + (k === monthKey(t) ? ' now' : '') + '"><span>' + MONTHS[mo - 1].slice(0, 3) + '</span><small class="num">' + k.slice(0, 4) + '</small></div><div class="stack" style="gap:8px;flex:1;min-width:0"><div class="ychips">' + chips + '</div>' +
         marks.map(function (m) { return '<span class="ymark ' + m[0] + '">' + m[1] + '</span>'; }).join('') + '</div></div>';
     }
-    var h = planSeg('jahr') + '<header class="stack" style="gap:6px">' + eyebrow(MONTHS[parse(t).getMonth()].slice(0, 3) + ' ' + t.slice(0, 4) + ' bis ' + MONTHS[parse(monthShift(start, 11) + '-01').getMonth()].slice(0, 3) + ' ' + monthShift(start, 11).slice(0, 4)) + '<h1>Dein Jahr</h1></header>';
+    var h = planSeg('jahr') + '<header class="stack" style="gap:6px">' + eyebrow(MONTHS[+start.slice(5) - 1].slice(0, 3) + ' ' + start.slice(0, 4) + ' bis ' + MONTHS[parse(monthShift(start, 11) + '-01').getMonth()].slice(0, 3) + ' ' + monthShift(start, 11).slice(0, 4)) + '<h1>Dein Jahr</h1></header>';
     h += rnJahrCard(t);
     h += jahrPlaner();
     h += '<div class="ylegend"><span><i class="lg run"></i>Läuft</span><span><i class="lg plan"></i>Geplant</span><span><i class="lg sug"></i>Vorschlag</span><span><i class="lg fresh"></i>Neustart</span><span><i class="lg mile"></i>Meilenstein</span></div>';
     h += '<section class="card" style="padding:4px 16px;gap:0">' + rows + '</section>';
-    h += '<p class="xs muted">Tippe auf einen Vorschlag, um ihn mit dem passenden Startdatum einzuplanen. Monatsanfänge und Neujahr eignen sich besonders gut für einen Neustart.</p>';
+    h += '<p class="xs" style="color:var(--p);font-weight:600">Tippe auf einen Vorschlag, um ihn mit dem passenden Startdatum einzuplanen. Monatsanfänge und Neujahr eignen sich besonders gut für einen Neustart.</p>';
     var jw = jsWindow(t), jy = jw ? jsYear(t) : +t.slice(0, 4) + 1, jd = (state.years || {})[jy];
     h += '<section class="card warm" style="flex-direction:row;align-items:center;gap:14px"><span class="stack" style="gap:2px;flex:1;min-width:0"><span class="eyebrow" style="font-size:11px;color:var(--rt)">Jahresstart ' + jy + '</span><strong>' + (jd && jd.done ? 'Abgeschlossen' : jw ? 'Jetzt zwischen den Jahren' : 'Ab 26. Dezember auf Heute') + '</strong><span class="small" style="color:var(--ink2)">Rückblick, Wort des Jahres, Jahresplaner, Brief an dich</span></span><button class="btn sm warm" data-a="js-open">' + (jw ? 'Öffnen' : 'Vorschau') + '</button></section>';
     return h;
@@ -1068,7 +1068,7 @@
   function rnFilled(N) { return !!(N && ((N.tag || '').trim() || (N.traum || '').trim())); }
   function rnReveal(Y) { var R = rauhY(Y); return R.locked && R.order.length === 13 ? String(R.wishes[R.order[12]] || '').trim() : ''; }
   function fokusCount(Y) { var n = 0; for (var m = 1; m <= 12; m++) if (String((state.months[Y + '-' + pad(m)] || {}).focus || '').trim()) n++; return n; }
-  function rnInfo(n) { return 'Steht für ' + MONTHS[n - 1] + '. Nach dem Brauch zeigt sich der Monat in Traum und Wetter dieser Nacht.'; }
+  function rnInfo(n) { return ['Der Anfang des Jahres, mitten im Winter.', 'Winter, die Tage werden länger.', 'Erster Frühling, die Tage werden hell.', 'Frühling mit ersten Blüten.', 'Blüte und Wachstum.', 'Der Sommeranfang mit den längsten Tagen.', 'Hochsommer.', 'Spätsommer und Ernte.', 'Herbstanfang, die Tage werden kürzer.', 'Herbst mit Laub und Nebel.', 'Die dunkle Zeit beginnt.', 'Winter, das Jahr geht zu Ende.'][n - 1]; }
   function rnCard(t) {
     var Y = jsYear(t), r = rnRange(Y);
     if (t >= r.from && t <= r.to) {
@@ -1144,7 +1144,7 @@
       var chips = mine.map(function (c) { return '<span class="ychip plan">' + esc(c.name) + '</span>'; }).join('') + state.bucket.filter(function (b) { return b.month === k; }).map(function (b) { return '<span class="ychip bl">' + esc(b.title) + '</span>'; }).join('');
       var sug = TEMPLATES.filter(function (tp) { var st0 = startIn(tp, Y); return st0 && st0.slice(0, 7) === k && !mine.some(function (c) { return c.name === tp.name; }); }).slice(0, 2);
       chips += sug.map(function (tp) { return '<button class="ychip sug" data-a="tpl-at" data-v="' + tp.id + '|' + startIn(tp, Y) + '">+ ' + esc(tp.name) + '</button>'; }).join('');
-      h += '<div class="card pl-card"><div class="between" style="width:100%"><button class="pl-m-btn" data-a="b-month-go" data-v="' + k + '">' + MONTHS[mo - 1] + '</button><span class="rn-pill">Nacht ' + mo + '</span></div>' + (nt ? '<span class="pl-q">„' + esc(nt) + '“</span>' : '<span class="pl-q" style="color:var(--ink3)">' + esc(rnImpulse(mo)) + '</span>') + '<label class="field">Fokus<input type="text" data-in="fk" data-k="' + k + '" value="' + esc(foc) + '" placeholder="Ein Wort oder Satz" autocomplete="off"></label>' + (chips ? '<span class="ychips">' + chips + '</span>' : '') + '</div>';
+      h += '<div class="card pl-card"><div class="between" style="width:100%"><button class="pl-m-btn" data-a="b-month-go" data-v="' + k + '">' + MONTHS[mo - 1] + '</button></div>' + (nt ? '<span class="pl-q">„' + esc(nt) + '“</span>' : '<span class="pl-q" style="color:var(--ink3)">' + esc(rnImpulse(mo)) + '</span>') + '<label class="field">Fokus<input type="text" data-in="fk" data-k="' + k + '" value="' + esc(foc) + '" placeholder="Ein Wort oder Satz" autocomplete="off"></label>' + (chips ? '<span class="ychips">' + chips + '</span>' : '') + '</div>';
     }
     h += '</div>';
     var open = state.bucket.filter(function (b) { return b.status !== 'erlebt'; });
