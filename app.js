@@ -1116,13 +1116,30 @@
     return h;
   }
   function jahrPlaner() {
-    var Y = rnYear(), R = rauhY(Y), h = '<div class="stack" style="gap:8px"><h2 style="padding-top:6px">Jahresplaner ' + Y + '</h2><p class="xs muted">Jeder Monat mit seiner Rauhnacht-Notiz und seinem Fokus. Tippe auf einen Monat, um Ziele festzulegen.</p><div class="pl-grid">';
+    var Y = rnYear(), R = rauhY(Y), h = '<div class="stack" style="gap:8px"><h2 style="padding-top:6px">Jahresplaner ' + Y + '</h2><p class="xs muted">Jeder Monat mit seiner Rauhnacht-Notiz. Fokus trägst du direkt auf der Karte ein.</p><div class="pl-grid">';
     for (var mo = 1; mo <= 12; mo++) {
-      var k = Y + '-' + pad(mo), ms = k + '-01', me = k + '-' + pad(monthLen(k)), foc = String((state.months[k] || {}).focus || '').trim(), nt = String((R.nights[mo] || {}).tag || '').trim();
+      var k = Y + '-' + pad(mo), ms = k + '-01', me = k + '-' + pad(monthLen(k)), foc = String((state.months[k] || {}).focus || ''), nt = String((R.nights[mo] || {}).tag || '').trim();
       var chips = state.challenges.filter(function (c) { return c.start <= me && chEnd(c) >= ms && c.status !== 'stopped'; }).map(function (c) { return '<span class="ychip plan">' + esc(c.name) + '</span>'; }).join('') + state.bucket.filter(function (b) { return b.month === k; }).map(function (b) { return '<span class="ychip bl">' + esc(b.title) + '</span>'; }).join('');
-      h += '<button class="card pl-card" data-a="b-month-go" data-v="' + k + '"><span class="between" style="width:100%"><strong class="pl-m">' + MONTHS[mo - 1] + '</strong><span class="rn-pill">Nacht ' + mo + '</span></span>' + (nt ? '<span class="pl-q">„' + esc(nt) + '“</span>' : '<span class="pl-q" style="color:var(--ink3)">' + esc(rnImpulse(mo)) + '</span>') + '<span class="fk">' + (foc ? '<b>Fokus:</b> ' + esc(foc) : '<span style="color:var(--ink3)">Fokus offen</span>') + '</span>' + (chips ? '<span class="ychips">' + chips + '</span>' : '') + '</button>';
+      h += '<div class="card pl-card"><div class="between" style="width:100%"><button class="pl-m-btn" data-a="b-month-go" data-v="' + k + '">' + MONTHS[mo - 1] + '</button><span class="rn-pill">Nacht ' + mo + '</span></div>' + (nt ? '<span class="pl-q">„' + esc(nt) + '“</span>' : '<span class="pl-q" style="color:var(--ink3)">' + esc(rnImpulse(mo)) + '</span>') + '<label class="field">Fokus<input type="text" data-in="fk" data-k="' + k + '" value="' + esc(foc) + '" placeholder="Ein Wort oder Satz" autocomplete="off"></label>' + (chips ? '<span class="ychips">' + chips + '</span>' : '') + '</div>';
     }
-    return h + '</div></div>';
+    h += '</div>';
+    var open = state.bucket.filter(function (b) { return b.status !== 'erlebt'; });
+    h += '<h2 style="padding-top:10px">Bucketlist ' + Y + '</h2>';
+    if (!open.length) return h + '<section class="card"><p class="small muted">Deine Bucketlist ist noch leer.</p><button class="btn sm" style="align-self:flex-start" data-a="b-new">' + ICON.plus + 'Eintrag anlegen</button></section></div>';
+    var opts = [''].concat(Array.apply(null, Array(12)).map(function (_, i) { return Y + '-' + pad(i + 1); }));
+    h += '<section class="card" style="padding:4px 16px;gap:0">' + open.map(function (b) {
+      var o = '<option value="">Kein Monat</option>' + opts.slice(1).map(function (m) { return '<option value="' + m + '"' + (b.month === m ? ' selected' : '') + '>' + MONTHS[+m.slice(5) - 1] + '</option>'; }).join('');
+      if (b.month && b.month.slice(0, 4) !== String(Y)) o += '<option value="' + b.month + '" selected>' + MONTHS[+b.month.slice(5) - 1] + ' ' + b.month.slice(0, 4) + '</option>';
+      return '<div class="list-item"><span style="flex:1;min-width:0">' + esc(b.title) + '</span><select class="bm-sel" data-in="bm" data-k="' + b.id + '" aria-label="Monat für ' + esc(b.title) + '">' + o + '</select></div>';
+    }).join('') + '</section>';
+    return h + '</div>';
+  }
+  function setBucketMonth(id, k) {
+    var b = findB(id); if (!b) return;
+    if (b.month && b.goalId) { var om = monthData(b.month); om.goals = om.goals.filter(function (x) { return x.id !== b.goalId; }); }
+    b.month = null; b.goalId = null;
+    if (k) { var g = { id: uid(), text: b.title, done: false, bucketId: b.id }; monthData(k).goals.push(g); b.month = k; b.goalId = g.id; if (b.status === 'traum') b.status = 'geplant'; }
+    commit(); if (k) toast('Als Monatsziel geplant', MONTHS[+k.slice(5) - 1] + ' ' + k.slice(0, 4));
   }
 
   function shareText() {
@@ -1465,6 +1482,8 @@
     if (k === 'share') { ui.share.text = v; return; }
     if (k === 'bf') { ui.bform[el.getAttribute('data-k')] = v; return; }
     if (k === 'bmemo' || k === 'bnote') { findB(el.getAttribute('data-v'))[k === 'bmemo' ? 'memory' : 'note'] = v; clearTimeout(inputTimer); inputTimer = setTimeout(save, 400); return; }
+    if (k === 'fk') { monthData(el.getAttribute('data-k')).focus = v; clearTimeout(inputTimer); inputTimer = setTimeout(save, 400); return; }
+    if (k === 'bm') { setBucketMonth(el.getAttribute('data-k'), v); return; }
     if (k === 'rn') { var RN = rauhY(rnYear()), NN = RN.nights[ui.rnN] = RN.nights[ui.rnN] || { tag: '', traum: '' }; NN[el.getAttribute('data-k')] = v; clearTimeout(inputTimer); inputTimer = setTimeout(save, 400); return; }
     if (k === 'rw') { var RW = rauhY(rnYear()); RW.wishes[+el.getAttribute('data-k')] = v; clearTimeout(inputTimer); inputTimer = setTimeout(save, 400); return; }
     if (k === 'js') { var kk = el.getAttribute('data-k'); yd(ui.jsY)[kk] = v; if (kk === 'word') { var pv = document.getElementById('js-word-prev'); if (pv) pv.textContent = (v || 'DEIN WORT').toUpperCase(); } clearTimeout(inputTimer); inputTimer = setTimeout(save, 400); return; }
