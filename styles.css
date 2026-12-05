@@ -367,3 +367,4 @@ textarea.letter-in { font-family: var(--f-display); font-size: 19px; line-height
 .rn-row{font:inherit;color:inherit;display:flex;align-items:center;gap:12px;width:100%;background:none;border:0;border-top:1px solid var(--line);padding:12px 0;text-align:left;cursor:pointer}
 .pl-m-btn{font-family:var(--f-display);font-size:24px;font-weight:600;line-height:1;background:none;border:0;padding:0;color:inherit;cursor:pointer;text-align:left}
 .bm-sel{font:inherit;font-size:14px;min-height:40px;max-width:170px;border-radius:10px;border:1px solid var(--line2);background:var(--surf);color:var(--ink);padding:0 8px}
+body.typing .tabbar { display: none; }

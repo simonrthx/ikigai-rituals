@@ -326,6 +326,9 @@
   }
 
 
+  document.addEventListener('focusin', function (e) { if (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) document.body.classList.add('typing'); });
+  document.addEventListener('focusout', function () { document.body.classList.remove('typing'); });
+
   // ---------- install hint ----------
   var deferredPrompt = null;
   window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); deferredPrompt = e; render(); });
@@ -576,6 +579,7 @@
         marks.map(function (m) { return '<span class="ymark ' + m[0] + '">' + m[1] + '</span>'; }).join('') + '</div></div>';
     }
     var h = planSeg('jahr') + '<header class="stack" style="gap:6px">' + eyebrow(MONTHS[parse(t).getMonth()].slice(0, 3) + ' ' + t.slice(0, 4) + ' bis ' + MONTHS[parse(monthShift(start, 11) + '-01').getMonth()].slice(0, 3) + ' ' + monthShift(start, 11).slice(0, 4)) + '<h1>Dein Jahr</h1></header>';
+    h += rnJahrCard(t);
     h += jahrPlaner();
     h += '<div class="ylegend"><span><i class="lg run"></i>Läuft</span><span><i class="lg plan"></i>Geplant</span><span><i class="lg sug"></i>Vorschlag</span><span><i class="lg fresh"></i>Neustart</span><span><i class="lg mile"></i>Meilenstein</span></div>';
     h += '<section class="card" style="padding:4px 16px;gap:0">' + rows + '</section>';
@@ -877,7 +881,7 @@
 
   // ---------- Planen: Umschalter Monat | Jahr | Bucketlist ----------
   function planSeg(cur) {
-    return '<div class="seg four" role="tablist" aria-label="Ansicht">' + [['monat', 'Monat'], ['jahr', 'Jahr'], ['bucket', 'Bucketlist'], ['rauh', 'Rauhnächte']].map(function (x) {
+    return '<div class="seg three" role="tablist" aria-label="Ansicht">' + [['monat', 'Monat'], ['jahr', 'Jahr'], ['bucket', 'Bucketlist']].map(function (x) {
       return '<button role="tab" aria-selected="' + (cur === x[0]) + '" data-a="go" data-v="' + x[0] + '">' + x[1] + '</button>';
     }).join('') + '</div>';
   }
@@ -1075,6 +1079,9 @@
     if (w && t >= Y + '-01-06') return '<button class="card warm js-card" data-a="rauh-open" style="text-align:left;cursor:pointer;color:inherit"><span class="eyebrow" style="color:var(--rt)">Dein 13. Wunsch</span><span class="js-title">' + esc(w) + '</span><span class="small" style="color:var(--ink2)">Er ist offen. Mach ihn zum Ziel oder zur Bucketlist.</span></button>';
     return '';
   }
+  function rnJahrCard(t) {
+    return rnCard(t) || '<button class="card" data-a="rauh-open" style="text-align:left;cursor:pointer;color:inherit"><span class="eyebrow">Rauhnächte · 24.12. bis 6.1.</span><span class="js-title">Hinweise und Zeitplan</span><span class="small" style="color:var(--ink2)">Die zwölf Nächte, deine 13 Wünsche und was jede Nacht bedeutet.</span></button>';
+  }
   function rnMonthCard(t) {
     if (t.slice(8, 10) !== '01') return '';
     var Y = +t.slice(0, 4), mo = +t.slice(5, 7), N = rauhY(Y).nights[mo];
@@ -1085,7 +1092,7 @@
     var t = today(), Y = rnYear(), R = rauhY(Y), r = rnRange(Y), rv = rnReveal(Y), h = '';
     var nowN = t >= r.from && t <= r.to ? rnNight(t, Y) : 0;
     var notiert = Object.keys(R.nights).filter(function (k) { return rnFilled(R.nights[k]); }).length;
-    h += planSeg('rauh');
+    h += topbar(backBtn('Jahr', 'jahr'));
     h += '<header class="stack" style="gap:6px">' + eyebrow('24. Dezember bis 6. Januar') + '<h1 style="font-size:40px">Rauhnächte</h1><p class="small muted">Ein alter Brauch: Die zwölf Nächte zwischen Weihnachten und Dreikönig gelten als Zeit zwischen den Jahren. Jede Nacht steht für einen Monat des neuen Jahres.</p></header>';
     if (rv) h += '<section class="card warm" style="gap:10px"><span class="eyebrow" style="color:var(--rt)">Dein 13. Wunsch</span><span class="pl-q" style="font-size:24px;color:var(--ink)">' + esc(rv) + '</span>' + (R.moved ? '<span class="small" style="color:var(--ink2)">Er steht auf deiner Bucketlist.</span>' : '<div class="grid-foot"><button class="btn" data-a="rn-ch">Als Challenge</button><button class="btn primary" data-a="rn-bl">Auf die Bucketlist</button></div>') + '</section>';
     h += '<section class="card" style="gap:8px"><strong>Hinweise</strong>' + [
