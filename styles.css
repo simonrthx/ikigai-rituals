@@ -353,3 +353,15 @@ textarea.letter-in { font-family: var(--f-display); font-size: 19px; line-height
 .js-q { font-size: 15px; color: var(--ink); }
 .ychip.bl { background: var(--rs); color: var(--rt); }
 .lg.blk { background: var(--rs); border: 1px solid var(--rt); }
+
+/* Rauhnächte und Jahresplaner */
+.rn-pill{font-size:11px;font-weight:700;letter-spacing:1px;padding:4px 8px;border-radius:7px;background:#22324A;color:#F3F0EB;display:inline-flex;align-items:center;white-space:nowrap}
+.pl-grid{display:flex;flex-direction:column;gap:10px}
+.pl-card{font:inherit;color:inherit;text-align:left;width:100%;cursor:pointer;gap:8px;align-items:stretch}
+.pl-m{font-family:var(--f-display);font-size:24px;font-weight:600;line-height:1}
+.pl-q{font-family:var(--f-display);font-style:italic;font-size:17px;line-height:1.35;color:var(--ink2)}
+.rn-strip{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:4px}
+.rn-strip button{min-height:36px;border-radius:8px;border:1px solid var(--line);background:var(--surf2);font:700 11px Manrope,sans-serif;color:var(--ink3);padding:0;cursor:pointer}
+.rn-strip button.done{background:#22324A;border-color:#22324A;color:#F3F0EB}
+.rn-strip button.now{border-color:var(--r);border-width:2px}
+.rn-row{font:inherit;color:inherit;display:flex;align-items:center;gap:12px;width:100%;background:none;border:0;border-top:1px solid var(--line);padding:12px 0;text-align:left;cursor:pointer}
