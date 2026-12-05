@@ -22,6 +22,17 @@
 
   // season: Monate, in denen die Vorlage passt (Start am 1. des ersten Monats). when: besondere Starttermine.
   var TEMPLATES = [
+    // Neu: Garten, Alltag, Lernen
+    { id: 'gartenjahr', name: 'Gartenjahr', days: 90, cat: 'Natur', type: 'jn', color: 'green', season: [3, 4, 5], rules: ['Jede Woche etwas im Garten tun, auch wenn es klein ist'], note: 'Für die Gartensaison' },
+    { id: 'anzucht', name: 'Anzucht-Monat', days: 30, cat: 'Natur', type: 'jn', color: 'green', season: [2, 3], rules: ['Jeden Tag die Anzuchtvitrine kontrollieren und gießen'], note: 'Vor dem Auspflanzen' },
+    { id: 'morgenlicht', name: 'Morgenlicht', days: 30, cat: 'Routine', type: 'jn', color: 'blue', season: [1, 2, 3], rules: ['Jeden Morgen zehn Minuten Tageslicht am Fenster oder draußen'], note: 'Ein Anker für die dunkle Jahreszeit' },
+    { id: 'sonntagsreset', name: 'Sonntags-Reset', days: 52, cat: 'Routine', type: 'jn', color: 'blue', season: [], rules: ['Jeden Sonntag zehn Minuten die Woche planen'], note: 'Eine Woche am Stück planen' },
+    { id: 'wochenbeitrag', name: 'Ein Beitrag pro Woche', days: 90, cat: 'Kreativität', type: 'jn', color: 'violet', season: [], rules: ['Jede Woche etwas veröffentlichen, auch etwas Kleines'], note: 'Regelmäßig statt perfekt' },
+    { id: 'japanisch', name: 'Japanisch üben', days: 90, cat: 'Lernen', type: 'zahl', target: 10, unit: 'Min.', color: 'blue', season: [], rules: ['Jeden Tag Hiragana, Katakana oder Kanji üben'], note: 'Kurz und täglich' },
+    { id: 'herbstbewegung', name: 'Bewegung im Herbst', days: 30, cat: 'Fitness', type: 'zahl', target: 15, unit: 'Min.', color: 'violet', season: [9, 10, 11], rules: ['Jeden Tag mindestens 15 Minuten bewegen'], note: 'Für die dunklere Jahreszeit' },
+    { id: 'suppenwoche', name: 'Suppe der Woche', days: 30, cat: 'Ernährung', type: 'jn', color: 'orange', season: [11, 12, 1, 2], rules: ['Einmal pro Woche eine selbstgekochte Suppe'], note: 'Winterliche Routine' },
+    { id: 'sommerabende', name: 'Sommerabende draußen', days: 60, cat: 'Fun', type: 'jn', color: 'green', season: [6, 7, 8], rules: ['Mindestens einen Abend pro Woche draußen verbringen'], note: 'Die langen Tage nutzen' },
+    { id: 'dankbrief', name: 'Ein Dankbrief pro Woche', days: 30, cat: 'Selfcare', type: 'jn', color: 'violet', season: [12, 1], rules: ['Jede Woche jemandem schreiben, dem du danken willst'], note: 'Passt zum Jahresende' },
     // Saisonal
     { id: 'dryjan', name: 'Dry January', days: 31, cat: 'Gesundheit', type: 'jn', color: 'blue', season: [1], rules: ['Einen Monat keinen Alkohol'], note: 'Bekannte Aktion zum Jahresstart' },
     { id: 'veganuary', name: 'Veganuary', days: 31, cat: 'Ernährung', type: 'jn', color: 'green', season: [1], rules: ['Einen Monat vegan essen'], note: 'Internationale Aktion im Januar' },
@@ -498,6 +509,8 @@
       '<button class="icon-btn" style="width:40px;height:40px" aria-label="Nächster Monat" data-a="month" data-v="1">' + ICON.next + '</button></div>' +
       '<p class="small muted num" style="text-align:center">' + k.slice(0, 4) + (kind === 'now' ? ' · Tag ' + parse(t).getDate() + ' von ' + monthLen(k) : '') + '</p>' +
       (kind !== 'now' ? '<button class="btn ghost sm" style="align-self:center" data-a="month-now">Zurück zu ' + MONTHS[parse(t).getMonth()] + '</button>' : '') + '</header>';
+    var Yk = +k.slice(0, 4), mk = +k.slice(5, 7), NN = (state.rauh || {})[Yk] && state.rauh[Yk].nights[mk];
+    if (rnFilled(NN)) h += '<section class="card" style="gap:6px"><span class="eyebrow">Aus Nacht ' + mk + ' · ' + rnDate(Yk, mk) + '</span><span class="pl-q">„' + esc((NN.tag || '').trim() || (NN.traum || '').trim()) + '“</span>' + (NN.mood ? '<span class="xs muted">' + esc(NN.mood) + '</span>' : '') + '</section>';
     h += '<section class="card soft"><label class="field" style="color:var(--pd)">Fokus-Thema<input type="text" id="focus-' + k + '" data-in="focus" value="' + esc(md.focus) + '" placeholder="z.B. Ankommen in der Routine" style="background:var(--surf)"></label>' +
       '<label class="field" style="color:var(--pd)">Warum ist mir das wichtig?<textarea id="why-' + k + '" data-in="why" rows="2" placeholder="Ein, zwei Sätze mit Bezug zu deiner Vision" style="background:var(--surf)">' + esc(md.why) + '</textarea></label></section>';
     // challenges
@@ -1061,7 +1074,7 @@
   // ---------- Rauhnächte und Jahresplaner ----------
   function rnYear() { return jsYear(today()); }
   function rnImpulse(n) { return ['Was darf in diesem Jahr leichter werden?', 'Wo brauchst du gerade mehr Ruhe?', 'Was soll im März wachsen dürfen?', 'Was möchtest du öfter ausprobieren?', 'Womit tust du dir gerade gut?', 'Was gibt dir Energie, und was kostet sie?', 'Was lohnt sich, länger zu genießen?', 'Wem möchtest du mehr Zeit schenken?', 'Was kannst du loslassen, bevor der Herbst kommt?', 'Worauf willst du achten, wenn es dunkler wird?', 'Wofür bist du dankbar, auch im Kleinen?', 'Was nimmst du mit ins neue Jahr?'][n - 1]; }
-  function rauhY(Y) { state.rauh = state.rauh || {}; return state.rauh[Y] || (state.rauh[Y] = { wishes: [], locked: false, order: [], nights: {}, released: {}, moved: false }); }
+  function rauhY(Y) { state.rauh = state.rauh || {}; return state.rauh[Y] || (state.rauh[Y] = { wishes: [], locked: false, order: [], nights: {}, released: {}, moved: false, optin: null, wishesOn: true, remind: false }); }
   function rnRange(Y) { return { from: (Y - 1) + '-12-24', to: Y + '-01-04' }; }
   function rnNight(t, Y) { return Math.round((parse(t) - parse(rnRange(Y).from)) / 86400000) + 1; }
   function rnDate(Y, n) { var s = addDays((Y - 1) + '-12-23', n); return fmt(s) + ' auf ' + fmt(addDays(s, 1)); }
@@ -1070,7 +1083,9 @@
   function fokusCount(Y) { var n = 0; for (var m = 1; m <= 12; m++) if (String((state.months[Y + '-' + pad(m)] || {}).focus || '').trim()) n++; return n; }
   function rnInfo(n) { return ['Der Anfang des Jahres, mitten im Winter.', 'Winter, die Tage werden länger.', 'Erster Frühling, die Tage werden hell.', 'Frühling mit ersten Blüten.', 'Blüte und Wachstum.', 'Der Sommeranfang mit den längsten Tagen.', 'Hochsommer.', 'Spätsommer und Ernte.', 'Herbstanfang, die Tage werden kürzer.', 'Herbst mit Laub und Nebel.', 'Die dunkle Zeit beginnt.', 'Winter, das Jahr geht zu Ende.'][n - 1]; }
   function rnCard(t) {
-    var Y = jsYear(t), r = rnRange(Y);
+    var Y = jsYear(t), r = rnRange(Y), R = rauhY(Y);
+    if (R.optin === false) return '';
+    if (R.optin === null && t >= (Y - 1) + '-12-20' && t <= r.to) return '<section class="card warm js-card" style="gap:10px"><span class="eyebrow" style="color:var(--rt)">Rauhnächte auf Heute</span><span class="js-title">Die Rauhnächte beginnen</span><p class="small" style="color:var(--ink2);line-height:1.5;margin:0">Zwölf Nächte zwischen den Jahren. Jede steht für einen Monat von ' + Y + '. Ein kurzer Impuls am Abend, deine Gedanken landen im Jahresplaner.</p><div class="grid-foot"><button class="btn" data-a="rn-optin" data-v="false">Dieses Jahr nicht</button><button class="btn warm" data-a="rn-optin" data-v="true">Begleiten lassen</button></div></section>';
     if (t >= r.from && t <= r.to) {
       var n = rnNight(t, Y);
       return '<button class="card warm js-card" data-a="rn-open" data-v="' + n + '" style="text-align:left;cursor:pointer;color:inherit"><span class="eyebrow" style="color:var(--rt)">Rauhnächte · Nacht ' + n + ' von 12</span><span class="js-title">' + MONTHS[n - 1] + '</span><span class="pl-q">' + esc(rnImpulse(n)) + '</span><span class="small" style="color:var(--ink2)">Notiz zu dieser Nacht schreiben</span></button>';
@@ -1088,52 +1103,59 @@
     if (!rnFilled(N)) return '';
     return '<section class="card" style="gap:6px"><span class="eyebrow">Deine Notiz aus der Rauhnacht</span><strong>' + MONTHS[mo - 1] + '</strong><span class="pl-q">„' + esc((N.tag || '').trim() || (N.traum || '').trim()) + '“</span></section>';
   }
+  function rnSwitch(on, act, label, sub) {
+    return '<div class="setting" style="border:none;min-height:0"><span><strong style="font-size:14px">' + label + '</strong>' + (sub ? '<span class="xs muted" style="display:block">' + sub + '</span>' : '') + '</span><button type="button" class="rn-sw" role="switch" aria-checked="' + (on ? 'true' : 'false') + '" aria-label="' + label + '" data-a="' + act + '"><span></span></button></div>';
+  }
   function vRauh() {
     var t = today(), Y = rnYear(), R = rauhY(Y), r = rnRange(Y), rv = rnReveal(Y), h = '';
-    var nowN = t >= r.from && t <= r.to ? rnNight(t, Y) : 0;
+    var nowN = t >= r.from && t <= r.to ? rnNight(t, Y) : 0, wishes = R.wishesOn !== false;
+    var abg = Object.keys(R.released).filter(function (k) { return R.released[k]; }).length;
     var notiert = Object.keys(R.nights).filter(function (k) { return rnFilled(R.nights[k]); }).length;
     h += topbar(backBtn('Jahr', 'jahr'));
-    h += '<header class="stack" style="gap:6px">' + eyebrow('24. Dezember bis 6. Januar') + '<h1 style="font-size:40px">Rauhnächte</h1><p class="small muted">Ein alter Brauch: Die zwölf Nächte zwischen Weihnachten und Dreikönig gelten als Zeit zwischen den Jahren. Jede Nacht steht für einen Monat des neuen Jahres.</p></header>';
-    if (rv) h += '<section class="card warm" style="gap:10px"><span class="eyebrow" style="color:var(--rt)">Dein 13. Wunsch</span><span class="pl-q" style="font-size:24px;color:var(--ink)">' + esc(rv) + '</span>' + (R.moved ? '<span class="small" style="color:var(--ink2)">Er steht auf deiner Bucketlist.</span>' : '<div class="grid-foot"><button class="btn" data-a="rn-ch">Als Challenge</button><button class="btn primary" data-a="rn-bl">Auf die Bucketlist</button></div>') + '</section>';
-    h += '<section class="card" style="gap:8px"><strong>Hinweise</strong>' + [
-      'Die Rauhnächte sind ein Brauch, kein Orakel. Nimm mit, was dir guttut, und lass den Rest weg.',
-      'Vor der ersten Nacht schreibst du 13 Wünsche auf und verschließt sie.',
-      'Jede Nacht beantwortest du eine Frage zum Monat, etwa zwei Minuten. Dazu kurz: Wie war der Tag, was hast du geträumt oder gedacht?',
-      'Jede Nacht gibst du einen Wunsch ungelesen ab. Den letzten erfüllst du dir selbst.',
-      'Deine Notiz erscheint am 1. des Monats auf Heute und im Jahresplaner.'
-    ].map(function (x) { return '<p class="small" style="color:var(--ink2);line-height:1.5;margin:0">' + esc(x) + '</p>'; }).join('') + '</section>';
-    h += '<section class="card" style="gap:8px"><div class="between"><strong>13 Wünsche</strong><span class="xs muted">' + (R.locked ? 'verschlossen' : 'noch offen') + '</span></div><p class="small muted">Schreib sie vor dem 24. Dezember auf. Danach verschließt du sie, und die Reihenfolge wird gemischt.</p><button class="btn' + (R.locked ? '' : ' primary') + '" style="align-self:flex-start" data-a="rw-open">' + (R.locked ? 'Ansehen' : 'Wünsche schreiben') + '</button></section>';
+    h += '<header class="stack" style="gap:6px">' + eyebrow('24. Dezember bis 6. Januar') + '<h1 style="font-size:40px">Rauhnächte</h1><p class="small muted">Ein alter Brauch: die zwölf Nächte zwischen Weihnachten und Dreikönig gelten als Zeit zwischen den Jahren. Jede Nacht steht für einen Monat des neuen Jahres.</p></header>';
+    if (rv) h += '<section class="card warm" style="gap:10px"><span class="eyebrow" style="color:var(--rt)">Dein 13. Wunsch</span><span class="pl-q" style="font-size:24px;color:var(--ink)">„' + esc(rv) + '“</span><p class="small" style="color:var(--ink2);margin:0">Die anderen zwölf hast du abgegeben. Um diesen kümmerst du dich selbst.</p>' + (R.moved ? '<span class="small" style="color:var(--ink2)">Er ist eingetragen.</span>' : '<div class="grid-foot"><button class="btn" data-a="rn-ch">Challenge daraus machen</button><button class="btn" data-a="rn-year">Als Eintrag für ' + Y + '</button><button class="btn primary" data-a="rn-bl">Auf die Bucketlist</button></div>') + '<button class="btn ghost" style="align-self:flex-start" data-a="go" data-v="jahr">Zum Jahresplaner ' + Y + '</button></section>';
+    h += '<section class="card" style="gap:10px"><strong>So begleitet dich die App</strong><ol class="steps"><li><span class="n">1</span><span><strong>Jeden Abend ein Impuls</strong><span class="xs muted" style="display:block">Eine Frage zum Monat der Nacht, etwa zwei Minuten. Dazu kurz: Wie war der Tag, was hast du geträumt oder gedacht?</span></span></li><li><span class="n">2</span><span><strong>13 Wünsche, wenn du magst</strong><span class="xs muted" style="display:block">Du schreibst sie vorher auf und gibst jede Nacht einen ungelesen ab. Den letzten erfüllst du dir selbst.</span></span></li><li><span class="n">3</span><span><strong>Alles landet im Jahresplaner</strong><span class="xs muted" style="display:block">Deine Notiz zu jeder Nacht steht später bei ihrem Monat. Am Monatsanfang erinnert dich die App daran.</span></span></li></ol></section>';
+    h += '<section class="card" style="gap:14px">' + rnSwitch(wishes, 'rw-toggle', 'Mit 13 Wünschen', 'Du kannst sie auch weglassen.') + rnSwitch(!!R.remind, 'rm-toggle', 'Erinnerung am Abend', 'Jeden Abend um 21:30. Kommt, sobald Benachrichtigungen eingerichtet sind.') + '</section>';
+    if (wishes) h += '<section class="card" style="gap:8px"><div class="between"><strong>13 Wünsche</strong><span class="xs muted">' + (R.locked ? abg + ' abgegeben · ' + (13 - abg) + ' verschlossen' : 'noch offen') + '</span></div><p class="small muted">' + (R.locked ? 'Am 6. Januar öffnet sich der dreizehnte.' : 'Schreib sie vor dem 24. Dezember auf und verschließ sie.') + '</p><button class="btn' + (R.locked ? '' : ' primary') + '" style="align-self:flex-start" data-a="rw-open">' + (R.locked ? 'Ansehen' : 'Wünsche aufschreiben') + '</button></section>';
     var strip = '', rows = '';
     for (var n = 1; n <= 12; n++) {
-      var filled = rnFilled(R.nights[n]), st = R.released[n] ? 'abgegeben' : (filled ? 'notiert' : 'offen');
+      var N = R.nights[n], filled = rnFilled(N), st = R.released[n] ? 'abgegeben' : (filled ? 'notiert' : 'offen') + (N && N.mood ? ' · ' + esc(N.mood) : '');
       strip += '<button class="' + (filled ? 'done ' : '') + (n === nowN ? 'now' : '') + '" data-a="rn-open" data-v="' + n + '" aria-label="Nacht ' + n + ', ' + MONTHS[n - 1] + '">' + MONTHS[n - 1].charAt(0) + '</button>';
       rows += '<button class="rn-row" data-a="rn-open" data-v="' + n + '"><span class="rn-pill">Nacht ' + n + '</span><span style="flex:1;min-width:0"><strong>' + MONTHS[n - 1] + '</strong><span class="xs muted" style="display:block">' + rnDate(Y, n) + '</span><span class="xs muted" style="display:block;line-height:1.4">' + esc(rnInfo(n)) + '</span></span><span class="xs muted">' + st + '</span></button>';
     }
     h += '<section class="card" style="gap:12px"><div class="between"><strong>Die zwölf Nächte</strong><span class="xs muted">' + notiert + ' von 12 notiert</span></div><div class="rn-strip">' + strip + '</div>' + rows + '</section>';
+    var bisher = [];
+    for (var m = 1; m <= 12; m++) if (rnFilled(R.nights[m])) bisher.push('<div class="list-item" style="align-items:flex-start"><span style="flex:1;min-width:0"><span class="xs muted">Nacht ' + m + ' · ' + MONTHS[m - 1] + (R.nights[m].mood ? ' · ' + esc(R.nights[m].mood) : '') + '</span><span class="pl-q" style="display:block">„' + esc((R.nights[m].tag || '').trim() || (R.nights[m].traum || '').trim()) + '“</span></span></div>');
+    if (bisher.length) h += '<section class="card" style="padding:4px 16px;gap:0"><div class="between" style="padding:12px 0 4px"><strong>Deine Nächte bisher</strong></div>' + bisher.join('') + '</section>';
     return h;
   }
   function vRnacht() {
-    var Y = rnYear(), n = ui.rnN || 1, R = rauhY(Y), N = R.nights[n] || { tag: '', traum: '' };
-    var h = topbar(backBtn('Rauhnächte', 'rauh'));
-    h += '<header class="stack" style="gap:6px">' + eyebrow('Nacht ' + n + ' von 12 · ' + rnDate(Y, n)) + '<h1 style="font-size:40px">' + MONTHS[n - 1] + '</h1><p class="small muted">' + esc(rnInfo(n)) + '</p></header>';
-    h += '<section class="card warm"><span class="pl-q" style="font-size:22px;color:var(--ink)">' + esc(rnImpulse(n)) + '</span><span class="small" style="color:var(--ink2)">Die Frage hilft beim Schreiben. Du musst nicht antworten.</span></section>';
-    h += '<section class="card" style="gap:16px"><label class="field">Wie war dein Tag?<textarea data-in="rn" data-k="tag" rows="4" placeholder="Ein Satz reicht.">' + esc(N.tag || '') + '</textarea></label><label class="field" style="padding-top:14px;border-top:1px solid var(--line)">Ein Traum oder Gedanke <span class="xs muted">optional</span><textarea data-in="rn" data-k="traum" rows="3">' + esc(N.traum || '') + '</textarea></label></section>';
-    if (R.locked && R.order.length === 13) {
+    var Y = rnYear(), n = ui.rnN || 1, R = rauhY(Y), N = R.nights[n] || { tag: '', traum: '', mood: '' }, wishes = R.wishesOn !== false;
+    var moods = ['Ruhig', 'Voll', 'Leicht', 'Schwer', 'Klar'];
+    var h = topbar(backBtn('Alle Nächte', 'rauh'));
+    h += '<header class="stack" style="gap:6px">' + eyebrow('Nacht ' + n + ' von 12 · ' + rnDate(Y, n)) + '<span class="small muted">Diese Nacht steht für</span><h1 style="font-size:40px">' + MONTHS[n - 1] + '</h1><p class="small muted">' + esc(rnInfo(n)) + '</p></header>';
+    h += '<section class="card warm" style="gap:6px"><span class="eyebrow" style="color:var(--rt)">Impuls für ' + MONTHS[n - 1] + '</span><span class="pl-q" style="font-size:22px;color:var(--ink)">' + esc(rnImpulse(n)) + '</span></section>';
+    h += '<section class="card" style="gap:10px"><strong style="font-size:15px">Wie war der Tag heute?</strong><div class="chips">' + moods.map(function (m) { var on = N.mood === m; return '<button type="button" class="chip" aria-pressed="' + on + '" data-a="rn-mood" data-v="' + m + '">' + m + '</button>'; }).join('') + '</div>' +
+      '<label class="field">Notiz zu deinem Tag<textarea data-in="rn" data-k="tag" rows="3" placeholder="Ein Satz reicht.">' + esc(N.tag || '') + '</textarea></label><label class="field">Ein Traum oder Gedanke <span class="xs muted">optional</span><textarea data-in="rn" data-k="traum" rows="2">' + esc(N.traum || '') + '</textarea></label></section>';
+    if (wishes && R.locked && R.order.length === 13) {
       var rel = !!R.released[n], abg = Object.keys(R.released).filter(function (k) { return R.released[k]; }).length, left = 13 - abg;
-      h += '<section class="card" style="gap:10px"><span class="eyebrow">Dein Wunsch</span><span class="pl-q" style="color:var(--ink2)">' + (rel ? 'Ungelesen abgegeben.' : 'Ungelesen. Danach bleiben ' + (left - 1) + ' verschlossen.') + '</span><button class="btn sm' + (rel ? '' : ' primary') + '" style="align-self:flex-start" aria-pressed="' + rel + '" data-a="rn-release" data-v="' + n + '">' + (rel ? 'Zurücknehmen' : 'Ungelesen abgeben') + '</button></section>';
-    } else {
-      h += '<section class="card"><span class="small muted">Schreib zuerst deine 13 Wünsche auf und verschließ sie. Dann gibst du in jeder Nacht einen ungelesen ab.</span><button class="btn sm" style="align-self:flex-start" data-a="rw-open">Wünsche schreiben</button></section>';
+      h += '<section class="card" style="gap:10px"><span class="eyebrow">Wunsch ' + n + ' abgeben</span><span class="pl-q" style="color:var(--ink2)">' + (rel ? 'Ungelesen abgegeben.' : 'Ungelesen. Danach bleiben ' + (left - 1) + ' verschlossen.') + '</span><button class="btn sm' + (rel ? '' : ' primary') + '" style="align-self:flex-start" aria-pressed="' + rel + '" data-a="rn-release" data-v="' + n + '">' + (rel ? 'Zurücknehmen' : 'Loslassen') + '</button></section>';
+    } else if (wishes) {
+      h += '<section class="card"><span class="small muted">Schreib zuerst deine 13 Wünsche auf und verschließ sie. Dann gibst du in jeder Nacht einen ungelesen ab.</span><button class="btn sm" style="align-self:flex-start" data-a="rw-open">Wünsche aufschreiben</button></section>';
     }
+    h += '<button class="btn primary block" data-a="rn-done">Nacht abschließen</button>';
+    h += '<p class="xs muted" style="text-align:center">Deine Notiz erscheint am 1. ' + MONTHS[n - 1] + ' auf Heute und im Jahresplaner.</p>';
     return h;
   }
   function vRwunsch() {
-    var R = rauhY(rnYear()), lock = R.locked;
+    var R = rauhY(rnYear()), lock = R.locked, filled = R.wishes.slice(0, 13).filter(function (w) { return String(w || '').trim(); }).length;
     var h = topbar(backBtn('Rauhnächte', 'rauh'));
-    h += '<header class="stack" style="gap:6px">' + eyebrow('Vor den Rauhnächten') + '<h1 style="font-size:40px">13 Wünsche</h1><p class="small muted">' + (lock ? 'Verschlossen. Der dreizehnte öffnet sich am 6. Januar.' : 'Schreib sie in Ruhe auf. Danach verschließt du sie, und die Reihenfolge wird gemischt, damit du nicht weißt, welcher übrig bleibt.') + '</p></header>';
-    h += '<section class="card" style="gap:14px">';
-    for (var i = 0; i < 13; i++) h += '<label class="field"' + (i ? ' style="padding-top:12px;border-top:1px solid var(--line)"' : '') + '>Wunsch ' + (i + 1) + '<input type="text" data-in="rw" data-k="' + i + '" value="' + esc(R.wishes[i] || '') + '" placeholder="Ein Wunsch" autocomplete="off"' + (lock ? ' disabled' : '') + '></label>';
+    h += '<header class="stack" style="gap:6px">' + eyebrow('Vor der ersten Nacht') + '<h1 style="font-size:40px">Deine 13 Wünsche</h1><p class="small muted">' + (lock ? 'Verschlossen. Der dreizehnte öffnet sich am 6. Januar.' : 'Jede Nacht gibst du einen ab, ohne ihn zu lesen. Er wird verschlossen und gehört nicht mehr dir. Der dreizehnte bleibt übrig: um den kümmerst du dich selbst.') + '</p></header>';
+    if (!lock) h += '<section class="card soft" style="gap:4px"><span class="eyebrow" style="color:var(--pd)">Tipp</span><span class="pl-q" style="color:var(--ink)">Schreib so, als wäre es schon wahr: „Ich verbringe viel Zeit draußen“ statt „Ich will mehr raus“.</span></section>';
+    h += '<section class="card" style="gap:14px"><div class="between"><strong>Wünsche</strong><span class="xs muted">' + filled + ' von 13</span></div>';
+    for (var i = 0; i < 13; i++) h += '<label class="field"' + (i ? ' style="padding-top:12px;border-top:1px solid var(--line)"' : '') + '>' + (i + 1) + '<input type="text" data-in="rw" data-k="' + i + '" value="' + esc(R.wishes[i] || '') + '" placeholder="Ein Wunsch" autocomplete="off"' + (lock ? ' disabled' : '') + '></label>';
     h += '</section>';
-    if (!lock) h += '<button class="btn primary block" data-a="rw-lock">Verschließen</button>';
+    if (!lock) h += '<p class="xs muted">Die Reihenfolge wird beim Verschließen gemischt. So weißt du später nicht, welcher übrig bleibt. Sie bleibt nur auf deinem Gerät.</p><button class="btn primary block" data-a="rw-lock">Wünsche verschließen</button>';
     return h;
   }
   function jahrPlaner() {
@@ -1385,6 +1407,12 @@
     },
     'rn-bl': function () { var Y = rnYear(), R = rauhY(Y), w = rnReveal(Y); if (!w || R.moved) return; R.moved = true; state.bucket.push({ id: uid(), title: w, when: 'any', season: '', year: '', area: '', note: 'Aus den Rauhnächten', status: 'traum', created: today(), month: null, goalId: null, doneAt: null, memory: '' }); save(); toast('Auf der Bucketlist', w); ui.bf = 'alle'; go('bucket'); },
     'rn-ch': function () { var w = rnReveal(rnYear()); if (!w) return; ui.form = newForm(null); ui.form.name = w; go('setup'); },
+    'rn-optin': function (v) { rauhY(rnYear()).optin = v === 'true'; commit(); },
+    'rw-toggle': function () { var R = rauhY(rnYear()); R.wishesOn = R.wishesOn === false; commit(); },
+    'rm-toggle': function () { var R = rauhY(rnYear()); R.remind = !R.remind; commit(); },
+    'rn-mood': function (v) { var R = rauhY(rnYear()); R.nights[ui.rnN] = R.nights[ui.rnN] || { tag: '', traum: '', mood: '' }; R.nights[ui.rnN].mood = R.nights[ui.rnN].mood === v ? '' : v; commit(); },
+    'rn-done': function () { var R = rauhY(rnYear()); save(); toast('Nacht gespeichert', 'Deine Notiz steht bei ' + MONTHS[(ui.rnN || 1) - 1] + ' im Jahresplaner.'); go('rauh'); },
+    'rn-year': function () { var Y = rnYear(), R = rauhY(Y), w = rnReveal(Y); if (!w || R.moved) return; R.moved = true; state.bucket.push({ id: uid(), title: w, when: 'year', season: '', year: Y, area: '', note: 'Aus den Rauhnächten', status: 'traum', created: today(), month: null, goalId: null, doneAt: null, memory: '' }); save(); toast('Als Eintrag für ' + Y, w); ui.bf = 'alle'; go('bucket'); },
     'js-open': function () { var t = today(); ui.jsY = jsWindow(t) ? jsYear(t) : +t.slice(0, 4) + 1; ui.jsStep = yd(ui.jsY).step || 1; go('js'); },
     'js-next': function () { ui.jsStep = Math.min(4, (ui.jsStep || 1) + 1); yd(ui.jsY).step = ui.jsStep; save(); window.scrollTo(0, 0); render(); },
     'js-prev': function () { ui.jsStep = Math.max(1, (ui.jsStep || 1) - 1); yd(ui.jsY).step = ui.jsStep; save(); window.scrollTo(0, 0); render(); },
