@@ -606,6 +606,7 @@
     h += '<div class="ylegend"><span><i class="lg run"></i>Läuft</span><span><i class="lg plan"></i>Geplant</span><span><i class="lg sug"></i>Vorschlag</span><span><i class="lg fresh"></i>Neustart</span><span><i class="lg mile"></i>Meilenstein</span></div>';
     h += '<section class="card" style="padding:4px 16px;gap:0">' + rows + '</section>';
     h += '<p class="xs" style="color:var(--p);font-weight:600">Tippe auf einen Vorschlag, um ihn mit dem passenden Startdatum einzuplanen. Monatsanfänge und Neujahr eignen sich besonders gut für einen Neustart.</p>';
+    h += icsCard();
     var jw = jsWindow(t), jy = jw ? jsYear(t) : +t.slice(0, 4) + 1, jd = (state.years || {})[jy];
     h += '<section class="card warm" style="flex-direction:row;align-items:center;gap:14px"><span class="stack" style="gap:2px;flex:1;min-width:0"><span class="eyebrow" style="font-size:11px;color:var(--rt)">Jahresstart ' + jy + '</span><strong>' + (jd && jd.done ? 'Abgeschlossen' : jw ? 'Jetzt zwischen den Jahren' : 'Ab 26. Dezember auf Heute') + '</strong><span class="small" style="color:var(--ink2)">Rückblick, Wort des Jahres, Jahresplaner, Brief an dich</span></span><button class="btn sm warm" data-a="js-open">' + (jw ? 'Öffnen' : 'Vorschau') + '</button></section>';
     return h;
@@ -1248,6 +1249,81 @@
     return h;
   }
 
+
+  // ---- Jahres-Heatmap ----
+  function dayCounts() {
+    var m = {};
+    state.challenges.forEach(function (ch) { var c = state.checkins[ch.id] || {}; Object.keys(c).forEach(function (d) { if (isDone(ch, d)) m[d] = (m[d] || 0) + 1; }); });
+    return m;
+  }
+  function heatmap(Y) {
+    var cnt = dayCounts(), t = today(), days = 0, total = 0, best = 0, g = '';
+    for (var mo = 1; mo <= 12; mo++) {
+      var k = Y + '-' + pad(mo), cells = '';
+      for (var i = 0; i < weekday(k + '-01'); i++) cells += '<i class="x"></i>';
+      for (var d = 1; d <= monthLen(k); d++) {
+        var ds = k + '-' + pad(d), n = cnt[ds] || 0;
+        if (n) { days++; total += n; if (n > best) best = n; }
+        cells += '<i class="l' + Math.min(n, 4) + (ds === t ? ' t' : '') + (ds > t ? ' f' : '') + '" title="' + fmtY(ds) + ': ' + (n === 1 ? '1 Check-in' : n + ' Check-ins') + '"></i>';
+      }
+      g += '<div class="hm-m"><span class="hm-n">' + MONTHS[mo - 1].slice(0, 3) + '</span><div class="hm-g">' + cells + '</div></div>';
+    }
+    var leg = '<div class="hm-leg"><span>Weniger</span><i class="l0"></i><i class="l1"></i><i class="l2"></i><i class="l3"></i><i class="l4"></i><span>Mehr</span></div>';
+    return '<div class="section-head"><h2>Dein Jahr</h2><div class="row" style="gap:6px"><button class="icon-btn" style="width:36px;height:36px" aria-label="Vorheriges Jahr" data-a="hm-y" data-v="-1">' + ICON.back + '</button><span class="num small" style="min-width:38px;text-align:center;font-weight:700">' + Y + '</span><button class="icon-btn" style="width:36px;height:36px" aria-label="Nächstes Jahr" data-a="hm-y" data-v="1">' + ICON.next + '</button></div></div>' +
+      '<section class="card" aria-label="Check-ins ' + Y + '"><span class="small muted num">' + (days ? days + (days === 1 ? ' aktiver Tag' : ' aktive Tage') + ' · ' + total + ' Check-ins' : 'In ' + Y + ' noch keine Check-ins') + '</span><div class="hm">' + g + '</div>' + leg + '</section>';
+  }
+
+  // ---- Kalender-Export (.ics) ----
+  function icsEsc(x) { return String(x || '').replace(/\\/g, '\\\\').replace(/;/g, '\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n'); }
+  function icsDate(s) { return s.replace(/-/g, ''); }
+  function icsEvents() {
+    var t = today(), ev = [];
+    state.challenges.forEach(function (ch) {
+      if (ch.status === 'done' || ch.status === 'stopped') return;
+      if (chEnd(ch) < t) return;
+      ev.push({ uid: 'ch-' + ch.id, start: ch.start, end: addDays(chEnd(ch), 1), title: ch.name + ' (' + ch.days + ' Tage)', desc: (ch.rules || []).join(', '), alarm: ch.start >= t });
+    });
+    Object.keys(state.months || {}).forEach(function (k) {
+      var md = state.months[k]; if (!md.focus || k < monthKey(t)) return;
+      ev.push({ uid: 'fokus-' + k, start: k + '-01', end: addDays(k + '-01', 1), title: 'Fokus ' + MONTHS[+k.slice(5, 7) - 1] + ': ' + md.focus, desc: md.why || '' });
+    });
+    var Y = rnYear(), R = (state.rauh || {})[Y];
+    if (!R || R.optin !== false) {
+      for (var n = 1; n <= 12; n++) {
+        var d = addDays((Y - 1) + '-12-23', n); if (d < t) continue;
+        ev.push({ uid: 'rn-' + Y + '-' + n, start: d, end: addDays(d, 1), title: 'Rauhnacht ' + n + ': ' + MONTHS[n - 1], desc: 'Diese Nacht steht für den ' + MONTHS[n - 1] + ' ' + Y + '.' });
+      }
+      var w13 = Y + '-01-06'; if (w13 >= t) ev.push({ uid: 'rn-' + Y + '-13', start: w13, end: addDays(w13, 1), title: 'Der dreizehnte Wunsch öffnet sich', desc: '' });
+    }
+    return ev;
+  }
+  function buildIcs(ev) {
+    var now = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '');
+    var L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Ikigai Rituals//DE', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'X-WR-CALNAME:Ikigai Rituals'];
+    ev.forEach(function (e) {
+      L.push('BEGIN:VEVENT', 'UID:' + e.uid + '@ikigai-rituals', 'DTSTAMP:' + now, 'DTSTART;VALUE=DATE:' + icsDate(e.start), 'DTEND;VALUE=DATE:' + icsDate(e.end), 'SUMMARY:' + icsEsc(e.title), 'TRANSP:TRANSPARENT');
+      if (e.desc) L.push('DESCRIPTION:' + icsEsc(e.desc));
+      if (e.alarm) L.push('BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:' + icsEsc(e.title + ' startet heute'), 'TRIGGER:PT9H', 'END:VALARM');
+      L.push('END:VEVENT');
+    });
+    L.push('END:VCALENDAR');
+    return L.map(function (l) { var o = '', u = l; while (u.length > 60) { o += u.slice(0, 60) + '\r\n '; u = u.slice(60); } return o + u; }).join('\r\n') + '\r\n';
+  }
+  function exportIcs() {
+    var ev = icsEvents();
+    if (!ev.length) { toast('Nichts zu exportieren', 'Plane zuerst eine Challenge oder einen Monatsfokus'); return; }
+    var txt = buildIcs(ev), name = 'ikigai-rituals.ics';
+    var file = typeof File === 'function' ? new File([txt], name, { type: 'text/calendar' }) : null;
+    if (file && navigator.canShare && navigator.canShare({ files: [file] })) { navigator.share({ files: [file], title: 'Ikigai Rituals Kalender' }).catch(function () {}); return; }
+    var url = URL.createObjectURL(new Blob([txt], { type: 'text/calendar;charset=utf-8' })), a = document.createElement('a');
+    a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+    toast('Kalender exportiert', ev.length + (ev.length === 1 ? ' Termin' : ' Termine'));
+  }
+  function icsCard() {
+    var n = icsEvents().length;
+    return '<button class="card" style="flex-direction:row;align-items:center;gap:14px;cursor:pointer;text-align:left;color:inherit" data-a="ics"><span class="tile"><span style="width:20px;height:20px;display:inline-flex">' + ICON.cal + '</span></span><span style="flex:1" class="stack"><strong>Im Kalender speichern</strong><span class="xs muted">' + (n ? n + (n === 1 ? ' Termin' : ' Termine') + ': Challenges, Monatsfokus und Rauhnächte als .ics-Datei' : 'Noch nichts geplant') + '</span></span><span style="width:18px;height:18px;display:inline-flex;color:var(--ink3)">' + ICON.next + '</span></button>';
+  }
   function vProfil() {
     var st = streakInfo(), t = today();
     var act = activeList(t).length, fin = state.challenges.filter(function (c) { return c.status === 'done'; }).length;
@@ -1258,6 +1334,7 @@
       '<div class="card tight" style="gap:4px"><span class="flame" style="background:var(--ps);color:var(--pd)">' + ICON.trophy + '</span><span class="stat" style="font-size:28px;margin-top:4px">' + st.best + '</span><span class="xs muted">Tage längste Streak</span></div>' +
       '<div class="card tight"><span class="stat">' + totalCheckins() + '</span><span class="xs muted">Check-ins insgesamt</span></div><div class="card tight"><span class="stat">' + act + ' · ' + fin + '</span><span class="xs muted">Laufend · abgeschlossen</span></div></section>';
     h += '<p class="xs muted">Ein Tag zählt ab dem ersten Check-in. Pro Woche überbrückt ein Streak-Schutz einen verpassten Tag.</p>';
+    h += heatmap(ui.hmY || (ui.hmY = +t.slice(0, 4)));
     var nr = reviewed().length;
     h += '<button class="card" style="flex-direction:row;align-items:center;gap:14px;cursor:pointer;text-align:left;color:inherit" data-a="go" data-v="tagebuch"><span class="tile"><span style="width:20px;height:20px;display:inline-flex">' + ICON.trophy + '</span></span><span class="stack" style="gap:2px;flex:1;min-width:0"><strong style="font-size:16px">Challenge-Tagebuch</strong><span class="xs muted">' + (nr ? nr + (nr === 1 ? ' Rückblick' : ' Rückblicke') + ' · was dir hilft' : 'Deine Rückblicke nach jeder Challenge') + '</span></span><span style="width:20px;height:20px;display:inline-flex;color:var(--ink3)">' + ICON.next + '</span></button>';
     h += '<div class="section-head"><h2>Langzeit-Zeiträume</h2></div><section class="card"><p class="xs muted">Erscheinen auf Heute als Tageszähler.</p><div>' + state.periods.map(function (p) {
@@ -1517,6 +1594,8 @@
       if (navigator.share) { navigator.share({ title: 'Ikigai Rituals Daten', text: txt }).catch(function () {}); return; }
       if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(function () { toast('Daten kopiert', 'In der Zwischenablage'); }, function () { toast('Kopieren nicht möglich'); });
     },
+    ics: function () { exportIcs(); },
+    'hm-y': function (v) { ui.hmY = (ui.hmY || +today().slice(0, 4)) + (+v); render(); },
     'import-toggle': function () { ui.importOpen = !ui.importOpen; render(); },
     reset: function () { var th = state.settings.theme; state = blank(); state.settings.theme = th; ui.confirm = null; save(); toast('Alle Daten gelöscht'); go('heute'); }
   };
