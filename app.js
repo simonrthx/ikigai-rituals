@@ -280,12 +280,18 @@
     var ms = monthKey(t) + '-01', nm = nextMonthStart(t);
     function add(o) { s.challenges.push({ id: uid(), name: o.name, cat: o.cat, type: o.type, target: o.target || 0, unit: o.unit || '', start: o.start, days: o.days, mode: 'soft', rules: o.rules, color: o.color, status: 'active', learn: '' }); }
     add({ name: 'Writing Challenge', cat: 'Kreativität', type: 'jn', start: ms, days: 30, color: 'orange', rules: ['Täglich schreiben, mit eigenem Template'] });
-    add({ name: 'Spartober', cat: 'Finanzen', type: 'jn', start: ms, days: 30, color: 'red', rules: ['Nichts online bestellen', 'Keine Kleidung', 'Nichts Unnötiges kaufen'] });
+    var cm = +t.slice(5, 7), nmM = +nm.slice(5, 7);
+    add({ name: cm === 10 ? 'Spartober' : 'Sparmonat', cat: 'Finanzen', type: 'jn', start: ms, days: 30, color: 'red', rules: ['Nichts online bestellen', 'Keine Kleidung', 'Nichts Unnötiges kaufen'] });
     add({ name: 'Zeichnen', cat: 'Kreativität', type: 'woche', target: 3, start: ms, days: 30, color: 'violet', rules: ['2-3 Zeichnungen pro Woche'] });
-    add({ name: 'No-Shave-November', cat: 'Fun', type: 'jn', start: nm, days: 30, color: 'grey', rules: ['Nicht rasieren'] });
+    if (nmM === 11) add({ name: 'No-Shave-November', cat: 'Fun', type: 'jn', start: nm, days: 30, color: 'grey', rules: ['Nicht rasieren'] });
+    else if (nmM === 1) add({ name: 'Dry January', cat: 'Ernährung', type: 'jn', start: nm, days: 31, color: 'blue', rules: ['Kein Alkohol'] });
+    else add({ name: '10 Minuten lesen', cat: 'Lernen', type: 'jn', start: nm, days: 30, color: 'green', rules: ['Jeden Tag 10 Minuten lesen'] });
     add({ name: '60 km im Monat', cat: 'Fitness', type: 'summe', target: 60, unit: 'km', start: nm, days: 30, color: 'blue', rules: ['Laufen oder Gehen, Kilometer eintragen'] });
     s.periods = [{ id: uid(), name: '1000-Tage-Challenge', start: '2026-08-22', end: '2029-05-18' }, { id: uid(), name: '120-Tage-Finish-2026', start: '2026-09-03', end: '2026-12-31' }];
-    s.months[monthKey(t)] = { focus: '', why: '', highlight: '', learn: '', goals: ['Apfelkuchen backen', 'Kürbissuppe kochen', 'Äpfel pflücken', 'Pfälzerwald-Wanderung', 'Blumenzwiebeln pflanzen'].map(function (x) { return { id: uid(), text: x, done: false }; }) };
+    s.months[monthKey(t)] = { focus: '', why: '', highlight: '', learn: '', goals: ([12, 1, 2].indexOf(cm) >= 0 ? ['Plätzchen backen', 'Winterspaziergang machen', 'Einen Abend ohne Handy', 'Freunde zum Essen einladen', 'Ein Buch zu Ende lesen']
+      : [3, 4, 5].indexOf(cm) >= 0 ? ['Balkon bepflanzen', 'Fahrrad flottmachen', 'Frühjahrsputz', 'Spargel kochen', 'Neue Wanderroute ausprobieren']
+      : [6, 7, 8].indexOf(cm) >= 0 ? ['Im See schwimmen', 'Grillabend mit Freunden', 'Erdbeeren pflücken', 'Sonnenaufgang anschauen', 'Eis selbst machen']
+      : ['Apfelkuchen backen', 'Kürbissuppe kochen', 'Äpfel pflücken', 'Pfälzerwald-Wanderung', 'Blumenzwiebeln pflanzen']).map(function (x) { return { id: uid(), text: x, done: false }; }) };
     return s;
   }
 
@@ -556,7 +562,10 @@
     return y + '-' + pad(tp.season[0]) + '-01';
   }
   function nextStart(tp, t) { var y = +t.slice(0, 4), s = startIn(tp, y); if (!s) return null; return s >= t ? s : startIn(tp, y + 1); }
-  function inSeasonNow(tp, t) { var y = +t.slice(0, 4), s = startIn(tp, y); if (!s) return false; return t >= s && t <= addDays(s, tp.days - 1); }
+  function inSeasonNow(tp, t) {
+    if (!tp.when && tp.season.length) return tp.season.indexOf(+t.slice(5, 7)) >= 0;
+    var y = +t.slice(0, 4), s = startIn(tp, y); if (!s) return false; return t >= s && t <= addDays(s, tp.days - 1);
+  }
   function hasRunningOrPlanned(name, t) { return state.challenges.some(function (c) { var p = phase(c, t); return c.name === name && (p === 'active' || p === 'planned'); }); }
   function upcoming(t, withinDays) {
     return TEMPLATES.map(function (tp) { var s = nextStart(tp, t); return s ? { tp: tp, start: s, inDays: diff(t, s) } : null; })
@@ -601,10 +610,11 @@
     h += '<section class="card warm" style="flex-direction:row;align-items:center;gap:14px"><span class="stack" style="gap:2px;flex:1;min-width:0"><span class="eyebrow" style="font-size:11px;color:var(--rt)">Jahresstart ' + jy + '</span><strong>' + (jd && jd.done ? 'Abgeschlossen' : jw ? 'Jetzt zwischen den Jahren' : 'Ab 26. Dezember auf Heute') + '</strong><span class="small" style="color:var(--ink2)">Rückblick, Wort des Jahres, Jahresplaner, Brief an dich</span></span><button class="btn sm warm" data-a="js-open">' + (jw ? 'Öffnen' : 'Vorschau') + '</button></section>';
     return h;
   }
+  function libRef() { return ui.planFor && ui.planFor > today() ? ui.planFor : today(); }
   function seasonHint() { return upcoming(today(), 35).slice(0, 2).map(function (x) { return soonCard(x, true); }).join(''); }
 
   function libList() {
-    var t = today(), m = parse(t).getMonth() + 1, f = ui.lib, q = ui.q.trim().toLowerCase();
+    var t = libRef(), m = +t.slice(5, 7), f = ui.lib, q = ui.q.trim().toLowerCase();
     var l = TEMPLATES.filter(function (x) {
       if (q) return (x.name + ' ' + x.cat + ' ' + x.rules.join(' ')).toLowerCase().indexOf(q) >= 0;
       if (f === 'jetzt') return inSeasonNow(x, t) || x.season.indexOf(m) >= 0 || ['writing', 'meditation', 'spazieren', 'lesen'].indexOf(x.id) >= 0;
@@ -620,7 +630,7 @@
     return chip('Jetzt passend', 'lib', 'jetzt', f === 'jetzt' && !q) + chip('Saisonal', 'lib', 'saison', f === 'saison' && !q) + CATS.filter(function (c) { return TEMPLATES.some(function (x) { return x.cat === c; }); }).map(function (c) { return chip(esc(c), 'lib', c, f === c && !q); }).join('');
   }
   function vBibliothek() {
-    var t = today(), m = parse(t).getMonth() + 1, f = ui.lib, q = ui.q.trim().toLowerCase();
+    var t = libRef(), m = +t.slice(5, 7), f = ui.lib, q = ui.q.trim().toLowerCase();
     var wk = ui.libTab === 'wissen';
     var h = topbar(eyebrow(wk ? ARTICLES.length + ' Artikel' : TEMPLATES.length + ' Vorlagen'), '<button class="icon-btn" data-a="go" data-v="jahr" aria-label="Jahresplaner">' + ICON.calPlus + '</button>') + '<h1>Bibliothek</h1>';
     h += '<div class="seg" role="tablist" aria-label="Bereich"><button role="tab" aria-selected="' + !wk + '" data-a="lib-tab" data-v="ch">Challenges</button><button role="tab" aria-selected="' + wk + '" data-a="lib-tab" data-v="wissen">Wissen</button></div>';
@@ -632,13 +642,17 @@
     return h;
   }
   function libResults(list, running, q, f, m) {
-    var t = today();
-    var h = q ? '' : seasonHint();
+    var t = today(), pf = ui.planFor && ui.planFor > t ? ui.planFor : null;
+    if (pf) m = +pf.slice(5, 7);
+    var h = q || pf ? '' : seasonHint();
     h += '<div class="section-head"><h2>' + (q ? 'Suche' : f === 'jetzt' ? 'Passend zum ' + MONTHS[m - 1] : f === 'saison' ? 'Übers Jahr' : esc(f)) + '</h2><span class="small muted num">' + list.length + (list.length === 1 ? ' Vorlage' : ' Vorlagen') + '</span></div>';
     if (!list.length) h += '<p class="muted">Keine Vorlage gefunden. Erstelle einfach eine eigene.</p>';
     h += list.map(function (x) {
-      var r = running[x.name], ns = nextStart(x, t), seasonalLater = x.season.length && !inSeasonNow(x, t);
+      var r = running[x.name], ns = nextStart(x, pf || t), seasonalLater = x.season.length && !inSeasonNow(x, pf || t);
+      var pbtn = !pf ? '' : (x.when && ns && ns.slice(0, 7) === pf.slice(0, 7) ? '<button class="btn sm pill primary" data-a="tpl-at" data-v="' + x.id + '|' + ns + '">Planen</button>' : '<button class="btn sm pill primary" data-a="tpl" data-v="' + x.id + '">Planen</button>');
+      if (pf) seasonalLater = false;
       var btn = r ? '<button class="btn sm pill" style="background:var(--surf2);border-color:transparent;color:var(--ink2)" data-a="open-detail" data-v="' + r.id + '"><span class="dot" style="width:7px;height:7px;background:var(--ok)"></span>' + (r.p === 'active' ? 'Läuft' : 'Geplant') + '</button>'
+        : pbtn ? pbtn
         : seasonalLater ? '<button class="btn sm pill" data-a="tpl-at" data-v="' + x.id + '|' + ns + '">Planen</button>'
         : '<button class="btn sm pill primary" data-a="tpl" data-v="' + x.id + '">Starten</button>';
       return '<section class="card" style="gap:10px;padding:14px 16px"><div class="row" style="gap:14px"><span class="tile" style="width:44px;height:44px;font-size:22px;color:' + color(x.color) + '">' + initial(x.name) + '</span><span style="flex:1;min-width:0" class="stack"><strong style="font-size:16px;line-height:1.2">' + esc(x.name) + '</strong><span class="xs muted num" style="margin-top:-6px">' + x.days + ' Tage · ' + esc(x.cat) + ' · ' + TYPES[x.type] + (x.target ? ' · Ziel ' + x.target.toLocaleString('de-DE') + ' ' + esc(x.unit || '') : '') + (seasonalLater && ns ? ' · ab ' + fmtY(ns) : '') + '</span></span>' + btn + '</div>' +
@@ -953,7 +967,7 @@
     return h + '<button class="fab" data-a="b-new">' + ICON.plus + 'Eintrag</button>';
   }
   function vBucketNew() {
-    var f = ui.bform, ty = +today().slice(0, 4);
+    var f = ui.bform || (ui.bform = { id: null, title: '', when: 'any', season: '', year: '', area: '', note: '' }), ty = +today().slice(0, 4);
     var h = topbar(backBtn('Bucketlist', 'bucket')) + '<header class="stack" style="gap:4px">' + eyebrow('Bucketlist') + '<h1 style="font-size:38px">' + (f.id ? 'Bearbeiten' : 'Neuer Eintrag') + '</h1></header>';
     h += '<section class="card"><label class="field">Was willst du erleben?<input type="text" id="b-title" data-in="bf" data-k="title" value="' + esc(f.title) + '" placeholder="z.B. Einmal Polarlichter sehen"></label>' +
       (f.id ? '' : '<div class="chips">' + BIDEAS.slice(0, 4).map(function (x) { return '<button type="button" class="chip dash" data-a="b-idea" data-v="' + esc(x) + '">+ ' + esc(x) + '</button>'; }).join('') + '</div>') + '</section>';
@@ -1032,7 +1046,7 @@
     return '<div class="row" style="gap:8px"><button class="icon-btn" style="border:none;background:none;margin-left:-12px" aria-label="Zurück" data-a="' + (back ? 'js-prev' : 'go') + '" data-v="' + (back ? '' : 'heute') + '">' + ICON.back + '</button><div class="prog" aria-label="Schritt ' + step + ' von 4">' + p + '</div><span class="small muted num" style="font-weight:600">' + step + ' / 4</span></div>';
   }
   function vJs() {
-    var Y = ui.jsY, y = yd(Y), s = ui.jsStep || 1, h = '';
+    var Y = ui.jsY || (ui.jsY = jsYear(today())), y = yd(Y), s = ui.jsStep || 1, h = '';
     var foot = function (next, skip) { return '<div class="grid-foot">' + (skip ? '<button class="btn" data-a="js-next">Überspringen</button>' : '') + '<button class="btn primary" data-a="js-next"' + (skip ? '' : ' style="grid-column:1 / -1"') + '>' + next + '</button></div>'; };
     if (s === 1) {
       var st = yearStats(Y - 1), bars = '';
@@ -1153,7 +1167,9 @@
     h += '<header class="stack" style="gap:6px">' + eyebrow('Vor der ersten Nacht') + '<h1 style="font-size:40px">Deine 13 Wünsche</h1><p class="small muted">' + (lock ? 'Verschlossen. Der dreizehnte öffnet sich am 6. Januar.' : 'Jede Nacht gibst du einen ab, ohne ihn zu lesen. Er wird verschlossen und gehört nicht mehr dir. Der dreizehnte bleibt übrig: um den kümmerst du dich selbst.') + '</p></header>';
     if (!lock) h += '<section class="card soft" style="gap:4px"><span class="eyebrow" style="color:var(--pd)">Tipp</span><span class="pl-q" style="color:var(--ink)">Schreib so, als wäre es schon wahr: „Ich verbringe viel Zeit draußen“ statt „Ich will mehr raus“.</span></section>';
     h += '<section class="card" style="gap:14px"><div class="between"><strong>Wünsche</strong><span class="xs muted">' + filled + ' von 13</span></div>';
-    for (var i = 0; i < 13; i++) h += '<label class="field"' + (i ? ' style="padding-top:12px;border-top:1px solid var(--line)"' : '') + '>' + (i + 1) + '<input type="text" data-in="rw" data-k="' + i + '" value="' + esc(R.wishes[i] || '') + '" placeholder="Ein Wunsch" autocomplete="off"' + (lock ? ' disabled' : '') + '></label>';
+    h += '<div class="wish-list">';
+    for (var i = 0; i < 13; i++) h += '<label class="wish-row"><span class="wn num" aria-hidden="true">' + (i + 1) + '</span><span class="sr">Wunsch ' + (i + 1) + '</span><input type="text" data-in="rw" data-k="' + i + '" value="' + esc(R.wishes[i] || '') + '" placeholder="Ein Wunsch" autocomplete="off"' + (lock ? ' disabled' : '') + '></label>';
+    h += '</div>';
     h += '</section>';
     if (!lock) h += '<p class="xs muted">Die Reihenfolge wird beim Verschließen gemischt. So weißt du später nicht, welcher übrig bleibt. Sie bleibt nur auf deinem Gerät.</p><button class="btn primary block" data-a="rw-lock">Wünsche verschließen</button>';
     return h;
@@ -1453,7 +1469,7 @@
       var ch = document.getElementById('lib-chips'), res = document.getElementById('lib-results'), inp = document.getElementById('lib-q');
       if (!ch || !res) { render(); return; }
       var sl = ch.scrollLeft; ch.innerHTML = libChips(); ch.scrollLeft = sl; if (inp) inp.value = '';
-      res.innerHTML = libResults(libList(), libRunning(), '', v, parse(today()).getMonth() + 1);
+      res.innerHTML = libResults(libList(), libRunning(), '', v, +libRef().slice(5, 7));
     },
     'tpl-at': function (v) { var parts = v.split('|'), tp = TEMPLATES.filter(function (x) { return x.id === parts[0]; })[0]; ui.form = newForm(tp, parts[1]); ui.planFor = null; go('setup'); },
     'plan-clear': function () { ui.planFor = null; render(); },
@@ -1527,7 +1543,7 @@
     }
     if (k === 'q') {
       ui.q = v; var t0 = today();
-      document.getElementById('lib-results').innerHTML = libResults(libList(), libRunning(), v.trim().toLowerCase(), ui.lib, parse(t0).getMonth() + 1);
+      document.getElementById('lib-results').innerHTML = libResults(libList(), libRunning(), v.trim().toLowerCase(), ui.lib, +libRef().slice(5, 7));
       var ch = document.getElementById('lib-chips'); if (ch) { var sl = ch.scrollLeft; ch.innerHTML = libChips(); ch.scrollLeft = sl; }
       return;
     }

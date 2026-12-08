@@ -169,7 +169,7 @@ label.field { display: flex; flex-direction: column; gap: 6px; font-size: 13px; 
 .cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
 .cal span { height: 38px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 500; border: 1px solid var(--line); color: var(--ink3); font-variant-numeric: tabular-nums; }
 .cal span.head { height: auto; border: none; font-size: 11px; }
-.cal span.empty { border: none; }
+.cal span.empty { border: none; padding: 0; }
 .cal span.on { background: var(--p); border-color: var(--p); color: var(--onP); font-weight: 700; }
 .cal span.today { border: 2px solid var(--r); background: var(--rs); color: var(--rt); font-weight: 700; }
 .cal span.on.today { background: var(--r); border-color: var(--r); color: var(--onR); }
@@ -372,3 +372,10 @@ body.typing .tabbar { display: none; }
 .rn-sw span { position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 12px; background: #fff; transition: transform .2s; }
 .rn-sw[aria-checked="true"] { background: var(--p); }
 .rn-sw[aria-checked="true"] span { transform: translateX(20px); }
+/* v0.19 */
+.row > .btn { flex-shrink: 0; }
+.row > input { min-width: 0; }
+.wish-row { display: grid; grid-template-columns: 28px 1fr; align-items: center; gap: 10px; }
+.wish-list { display: flex; flex-direction: column; gap: 8px; }
+.wish-row .wn { width: 28px; height: 28px; border-radius: 14px; background: var(--surf2); color: var(--ink2); font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+.wish-row input { min-height: 44px; }
